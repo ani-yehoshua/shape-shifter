@@ -154,19 +154,6 @@ function StarIcon() {
     );
 }
 
-function PencilIcon() {
-    return (
-        <svg
-            aria-hidden='true'
-            className='w-5 h-5'
-            fill='currentColor'
-            focusable='false'
-            viewBox='0 0 640 640'>
-            <path d='M100.4 417.2C104.5 402.6 112.2 389.3 123 378.5L304.2 197.3L338.1 163.4C354.7 180 389.4 214.7 442.1 267.4L476 301.3L442.1 335.2L260.9 516.4C250.2 527.1 236.8 534.9 222.2 539L94.4 574.6C86.1 576.9 77.1 574.6 71 568.4C64.9 562.2 62.6 553.3 64.9 545L100.4 417.2zM156 413.5C151.6 418.2 148.4 423.9 146.7 430.1L122.6 517L209.5 492.9C215.9 491.1 221.7 487.8 226.5 483.2L155.9 413.5zM510 267.4C493.4 250.8 458.7 216.1 406 163.4L372 129.5C398.5 103 413.4 88.1 416.9 84.6C430.4 71 448.8 63.4 468 63.4C487.2 63.4 505.6 71 519.1 84.6L554.8 120.3C568.4 133.9 576 152.3 576 171.4C576 190.5 568.4 209 554.8 222.5C551.3 226 536.4 240.9 509.9 267.4z' />
-        </svg>
-    );
-}
-
 function HandIcon({ flipped = false }: { flipped?: boolean }) {
     return (
         <svg
@@ -564,6 +551,21 @@ function SoonBadge() {
     return (
         <span className='ml-1.5 align-middle rounded-full bg-olive/20 border border-olive/40 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-olive'>
             Soon
+        </span>
+    );
+}
+
+// Same pill as the Soon badge, in the Pro colors (solid olive) with the star.
+function ProBadge() {
+    return (
+        <span className='ml-1.5 align-middle inline-flex items-center gap-0.5 rounded-full bg-olive border border-olive/60 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-sand-1'>
+            <svg
+                className='w-[11px] h-[11px]'
+                viewBox='0 0 24 24'
+                fill='currentColor'>
+                <path d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z' />
+            </svg>
+            Pro
         </span>
     );
 }
@@ -1176,6 +1178,88 @@ export default function Home() {
         } else {
             setIsDrawMode(false);
         }
+    };
+
+    // The mode tabs: Chords, Scales, Scale Chords, Draw. Draw is a tab like the
+    // others; picking any other tab leaves it. `phone` stacks the badge under the
+    // label so four tabs fit in the menu sheet.
+    const modeTabs = (variant: "phone" | "desktop") => {
+        const phone = variant === "phone";
+        const pick = (mode: "chords" | "scales" | "scaleChords") => {
+            setIsDrawMode(false);
+            setSelectedMode(mode);
+        };
+        const tabs: {
+            key: string;
+            label: string;
+            badge?: React.ReactNode;
+            disabled?: boolean;
+            title?: string;
+            active: boolean;
+            onClick: () => void;
+        }[] = [
+            {
+                key: "chords",
+                label: "Chords",
+                active: !isDrawMode && selectedMode === "chords",
+                onClick: () => pick("chords"),
+            },
+            {
+                key: "scales",
+                label: "Scales",
+                active: !isDrawMode && selectedMode === "scales",
+                onClick: () => pick("scales"),
+            },
+            {
+                key: "scaleChords",
+                label: "Scale Chords",
+                badge: !SCALE_CHORDS_ENABLED ? <SoonBadge /> : undefined,
+                disabled: !SCALE_CHORDS_ENABLED,
+                title: SCALE_CHORDS_ENABLED ? undefined : "Coming soon",
+                active: !isDrawMode && selectedMode === "scaleChords",
+                onClick: () => pick("scaleChords"),
+            },
+            {
+                key: "draw",
+                label: "Draw",
+                badge: !hasPro ? <ProBadge /> : undefined,
+                active: isDrawMode,
+                onClick: () => {
+                    if (!isDrawMode) handleToggleDrawMode();
+                },
+            },
+        ];
+        return (
+            <div
+                className={`flex overflow-hidden border border-ink ${phone ? "rounded-xl" : "rounded"}`}>
+                {tabs.map((t, i) => (
+                    <button
+                        key={t.key}
+                        disabled={t.disabled}
+                        title={t.title}
+                        onClick={t.onClick}
+                        className={`font-medium transition-colors ${
+                            phone
+                                ? "flex-1 py-2.5 text-[13px] flex flex-col items-center justify-center leading-tight"
+                                : "px-6 py-1.5 text-sm"
+                        } ${i < tabs.length - 1 ? "border-r border-ink" : ""} ${
+                            t.disabled
+                                ? "bg-sand-1 text-ink/40 cursor-not-allowed"
+                                : t.active
+                                  ? "bg-sand-4 text-sand-1 font-semibold"
+                                  : "bg-sand-1 text-ink hover:bg-sand-2"
+                        }`}>
+                        {t.label}
+                        {t.badge &&
+                            (phone ? (
+                                <span className='mt-0.5 -ml-1.5'>{t.badge}</span>
+                            ) : (
+                                t.badge
+                            ))}
+                    </button>
+                ))}
+            </div>
+        );
     };
 
     const octaveFromDisplay = React.useCallback(() => {
@@ -2295,25 +2379,13 @@ export default function Home() {
             <main className='flex-1 min-h-0 flex flex-col'>
                 {isDrawMode ? (
                     <>
-                        {/* Exit bar — visible on both mobile and desktop when in Draw Mode */}
-                        <div className='flex items-center px-4 pt-3 pb-1 shrink-0'>
-                            <button
-                                onClick={handleToggleDrawMode}
-                                className='flex items-center gap-2 px-4 py-1.5 rounded-full border border-ink/40 text-ink text-xs font-semibold hover:border-ink transition-colors'>
-                                <svg
-                                    className='w-3.5 h-3.5'
-                                    fill='none'
-                                    stroke='currentColor'
-                                    viewBox='0 0 24 24'>
-                                    <path
-                                        strokeLinecap='round'
-                                        strokeLinejoin='round'
-                                        strokeWidth={2}
-                                        d='M15 19l-7-7 7-7'
-                                    />
-                                </svg>
-                                Exit Draw Mode
-                            </button>
+                        {/* Mode tabs stay on screen in Draw Mode: Draw is the active
+                            one, and picking another tab leaves it */}
+                        <div className='sm:hidden shrink-0 px-4 pt-3 pb-1'>
+                            {modeTabs("phone")}
+                        </div>
+                        <div className='hidden sm:flex justify-center shrink-0 px-4 pt-3 pb-1'>
+                            {modeTabs("desktop")}
                         </div>
                         <DrawMode
                             tuning={selectedTuning.notes}
@@ -2871,18 +2943,6 @@ export default function Home() {
                                             size='sm'
                                         />
 
-                                        <button
-                                            onClick={handleToggleDrawMode}
-                                            title='Draw Mode'
-                                            className='relative shrink-0 w-9 h-9 flex items-center justify-center rounded-full border border-ink/40 text-ink hover:border-ink transition-colors'>
-                                            {!hasPro && (
-                                                <span className='absolute -top-1 -right-1 w-4 h-4 rounded-full bg-olive border border-olive/60 flex items-center justify-center text-sand-1'>
-                                                    <StarIcon />
-                                                </span>
-                                            )}
-                                            <PencilIcon />
-                                        </button>
-
                                         {/* My Chords panel */}
                                         <button
                                             onClick={() =>
@@ -3062,53 +3122,7 @@ export default function Home() {
 
                                 {/* Mode toggle — always visible, never scrolls */}
                                 <div className='shrink-0 px-4 pb-3'>
-                                    <div className='flex rounded-xl overflow-hidden border border-ink'>
-                                        <button
-                                            onClick={() =>
-                                                setSelectedMode("chords")
-                                            }
-                                            className={`flex-1 py-2.5 text-sm font-medium border-r border-ink transition-colors ${
-                                                selectedMode === "chords"
-                                                    ? "bg-sand-4 text-sand-1 font-semibold"
-                                                    : "bg-sand-1 text-ink hover:bg-sand-2"
-                                            }`}>
-                                            Chords
-                                        </button>
-                                        <button
-                                            onClick={() =>
-                                                setSelectedMode("scales")
-                                            }
-                                            className={`flex-1 py-2.5 text-sm font-medium border-r border-ink transition-colors ${
-                                                selectedMode === "scales"
-                                                    ? "bg-sand-4 text-sand-1 font-semibold"
-                                                    : "bg-sand-1 text-ink hover:bg-sand-2"
-                                            }`}>
-                                            Scales
-                                        </button>
-                                        <button
-                                            disabled={!SCALE_CHORDS_ENABLED}
-                                            title={
-                                                SCALE_CHORDS_ENABLED
-                                                    ? undefined
-                                                    : "Coming soon"
-                                            }
-                                            onClick={() =>
-                                                setSelectedMode("scaleChords")
-                                            }
-                                            className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
-                                                !SCALE_CHORDS_ENABLED
-                                                    ? "bg-sand-1 text-ink/40 cursor-not-allowed"
-                                                    : selectedMode ===
-                                                        "scaleChords"
-                                                      ? "bg-sand-4 text-sand-1 font-semibold"
-                                                      : "bg-sand-1 text-ink hover:bg-sand-2"
-                                            }`}>
-                                            Scale Chords
-                                            {!SCALE_CHORDS_ENABLED && (
-                                                <SoonBadge />
-                                            )}
-                                        </button>
-                                    </div>
+                                    {modeTabs("phone")}
                                 </div>
 
                                 {/* Scrollable content */}
@@ -3668,37 +3682,8 @@ export default function Home() {
 
                             {/* Controls */}
                             <div className='flex flex-col items-center gap-4 w-full max-w-4xl mx-auto px-4'>
-                                {/* Mode toggle (desktop) */}
-                                <div className='flex rounded overflow-hidden border border-ink'>
-                                    <button
-                                        onClick={() =>
-                                            setSelectedMode("chords")
-                                        }
-                                        className={`px-6 py-1.5 text-sm font-medium border-r border-ink transition-colors ${selectedMode === "chords" ? "bg-sand-4 text-sand-1 font-semibold" : "bg-sand-1 text-ink hover:bg-sand-2"}`}>
-                                        Chords
-                                    </button>
-                                    <button
-                                        onClick={() =>
-                                            setSelectedMode("scales")
-                                        }
-                                        className={`px-6 py-1.5 text-sm font-medium border-r border-ink transition-colors ${selectedMode === "scales" ? "bg-sand-4 text-sand-1 font-semibold" : "bg-sand-1 text-ink hover:bg-sand-2"}`}>
-                                        Scales
-                                    </button>
-                                    <button
-                                        disabled={!SCALE_CHORDS_ENABLED}
-                                        title={
-                                            SCALE_CHORDS_ENABLED
-                                                ? undefined
-                                                : "Coming soon"
-                                        }
-                                        onClick={() =>
-                                            setSelectedMode("scaleChords")
-                                        }
-                                        className={`px-6 py-1.5 text-sm font-medium transition-colors ${!SCALE_CHORDS_ENABLED ? "bg-sand-1 text-ink/40 cursor-not-allowed" : selectedMode === "scaleChords" ? "bg-sand-4 text-sand-1 font-semibold" : "bg-sand-1 text-ink hover:bg-sand-2"}`}>
-                                        Scale Chords
-                                        {!SCALE_CHORDS_ENABLED && <SoonBadge />}
-                                    </button>
-                                </div>
+                                {/* Mode tabs (desktop) */}
+                                {modeTabs("desktop")}
 
                                 {/* Chord controls */}
                                 {selectedMode === "chords" && (
@@ -4567,17 +4552,6 @@ export default function Home() {
                                         setCapo={setCapo}
                                         size='md'
                                     />
-                                    <button
-                                        onClick={handleToggleDrawMode}
-                                        className='whitespace-nowrap relative flex items-center gap-2 px-4 py-2 rounded-full border border-ink bg-sand-2 text-ink text-sm font-semibold hover:bg-sand-3 transition-colors'>
-                                        {!hasPro && (
-                                            <span className='absolute -top-1 -right-1 w-4 h-4 rounded-full bg-olive border border-olive/60 flex items-center justify-center text-sand-1'>
-                                                <StarIcon />
-                                            </span>
-                                        )}
-                                        <PencilIcon />
-                                        Draw Mode
-                                    </button>
                                     <button
                                         onClick={() => setSavedPanelOpen(true)}
                                         title='My Chords'
