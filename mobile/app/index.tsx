@@ -213,12 +213,12 @@ function MenuIcon() {
     );
 }
 
-function StarIcon() {
+function StarIcon({ size = 10 }: { size?: number }) {
     const { colors } = useTheme();
     return (
         <Svg
-            width={10}
-            height={10}
+            width={size}
+            height={size}
             viewBox='0 0 24 24'
             fill={colors.sand1}>
             <Path d='M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z' />
@@ -1614,7 +1614,7 @@ export default function ChordsScreen() {
                         </Text>
                         {t.pro && (
                             <View style={styles.proPill}>
-                                <StarIcon />
+                                <StarIcon size={12} />
                                 <Text style={styles.proPillText}>Pro</Text>
                             </View>
                         )}
