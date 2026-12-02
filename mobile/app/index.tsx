@@ -283,19 +283,6 @@ function HandIcon({ flipped }: { flipped: boolean }) {
     );
 }
 
-function PencilIcon() {
-    const { colors } = useTheme();
-    return (
-        <Svg
-            width={20}
-            height={20}
-            viewBox='0 0 640 640'
-            fill={colors.ink}>
-            <Path d='M100.4 417.2C104.5 402.6 112.2 389.3 123 378.5L304.2 197.3L338.1 163.4C354.7 180 389.4 214.7 442.1 267.4L476 301.3L442.1 335.2L260.9 516.4C250.2 527.1 236.8 534.9 222.2 539L94.4 574.6C86.1 576.9 77.1 574.6 71 568.4C64.9 562.2 62.6 553.3 64.9 545L100.4 417.2zM156 413.5C151.6 418.2 148.4 423.9 146.7 430.1L122.6 517L209.5 492.9C215.9 491.1 221.7 487.8 226.5 483.2L155.9 413.5zM510 267.4C493.4 250.8 458.7 216.1 406 163.4L372 129.5C398.5 103 413.4 88.1 416.9 84.6C430.4 71 448.8 63.4 468 63.4C487.2 63.4 505.6 71 519.1 84.6L554.8 120.3C568.4 133.9 576 152.3 576 171.4C576 190.5 568.4 209 554.8 222.5C551.3 226 536.4 240.9 509.9 267.4z' />
-        </Svg>
-    );
-}
-
 // Tailwind's yellow-400 -- the website's saved-chord color (text-yellow-400).
 const SAVED_YELLOW = "#facc15";
 
@@ -1576,6 +1563,65 @@ export default function ChordsScreen() {
         } else {
             setIsDrawMode(false);
         }
+    };
+
+    // The mode tabs: Chords, Scales, Draw (the app has no Scale Chords tab).
+    // Draw is a tab like the others; picking another tab leaves it. Shown in
+    // the menu sheet and, in Draw Mode, at the top of the screen.
+    const renderModeTabs = () => {
+        const pick = (mode: "chords" | "scales") => {
+            setIsDrawMode(false);
+            setSelectedMode(mode);
+        };
+        const tabs = [
+            {
+                key: "chords",
+                label: "Chords",
+                active: !isDrawMode && selectedMode === "chords",
+                onPress: () => pick("chords"),
+                pro: false,
+            },
+            {
+                key: "scales",
+                label: "Scales",
+                active: !isDrawMode && selectedMode === "scales",
+                onPress: () => pick("scales"),
+                pro: false,
+            },
+            {
+                key: "draw",
+                label: "Draw",
+                active: isDrawMode,
+                onPress: () => {
+                    if (!isDrawMode) handleToggleDrawMode();
+                },
+                pro: !hasPro,
+            },
+        ];
+        return (
+            <View style={styles.modeToggleWrap}>
+                {tabs.map((t, i) => (
+                    <TouchableOpacity
+                        key={t.key}
+                        onPress={t.onPress}
+                        style={[
+                            styles.modeToggleButton,
+                            i === 0 && styles.modeToggleButtonLeft,
+                            t.active && styles.modeToggleButtonActive,
+                        ]}>
+                        <Text style={[styles.modeToggleButtonText, t.active && styles.modeToggleButtonTextActive]}>
+                            {t.label}
+                        </Text>
+                        {t.pro && (
+                            <View style={styles.proPill}>
+                                <StarIcon />
+                                <Text style={styles.proPillText}>Pro</Text>
+                            </View>
+                        )}
+                    </TouchableOpacity>
+                ))}
+            </View>
+        );
     };
 
     // ─── Draw Mode state (independent of Chords mode, except capo/tuning
@@ -2864,17 +2910,9 @@ export default function ChordsScreen() {
             <SafeAreaView
                 style={styles.safeArea}
                 edges={["top"]}>
-                {/* Exit bar */}
-                <View style={styles.exitBar}>
-                    <TouchableOpacity
-                        onPress={handleToggleDrawMode}
-                        style={styles.exitButton}>
-                        <ChevronIcon direction='left' />
-                        <Text style={styles.exitButtonText}>
-                            Exit Draw Mode
-                        </Text>
-                    </TouchableOpacity>
-                </View>
+                {/* Mode tabs stay on screen in Draw Mode: Draw is the active one,
+                    and picking another tab leaves it */}
+                <View style={styles.drawTabsWrap}>{renderModeTabs()}</View>
 
                 {/* Chord / scale label */}
                 <View style={styles.header}>
@@ -3604,17 +3642,6 @@ export default function ChordsScreen() {
                     />
 
                     <TouchableOpacity
-                        onPress={handleToggleDrawMode}
-                        style={styles.iconButton}>
-                        {!hasPro && (
-                            <View style={styles.proBadge}>
-                                <StarIcon />
-                            </View>
-                        )}
-                        <PencilIcon />
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
                         onPress={() => setSavedPanelOpen(true)}
                         style={styles.iconButton}>
                         <BookmarkIcon filled />
@@ -3760,37 +3787,7 @@ export default function ChordsScreen() {
                         <View style={styles.sheetHandleWrap}>
                             <View style={styles.sheetHandle} />
                         </View>
-                        <View style={styles.modeToggleWrap}>
-                            <TouchableOpacity
-                                onPress={() => setSelectedMode("chords")}
-                                style={[
-                                    styles.modeToggleButton,
-                                    styles.modeToggleButtonLeft,
-                                    selectedMode === "chords" && styles.modeToggleButtonActive,
-                                ]}>
-                                <Text
-                                    style={[
-                                        styles.modeToggleButtonText,
-                                        selectedMode === "chords" && styles.modeToggleButtonTextActive,
-                                    ]}>
-                                    Chords
-                                </Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                                onPress={() => setSelectedMode("scales")}
-                                style={[
-                                    styles.modeToggleButton,
-                                    selectedMode === "scales" && styles.modeToggleButtonActive,
-                                ]}>
-                                <Text
-                                    style={[
-                                        styles.modeToggleButtonText,
-                                        selectedMode === "scales" && styles.modeToggleButtonTextActive,
-                                    ]}>
-                                    Scales
-                                </Text>
-                            </TouchableOpacity>
-                        </View>
+                        {renderModeTabs()}
 
                         <ScrollView contentContainerStyle={styles.sheetContent}>
                             {selectedMode === "chords" && (
@@ -4080,26 +4077,29 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
         flex: 1,
         minHeight: 0,
     },
-    exitBar: {
-        paddingHorizontal: spacing.md,
-        paddingTop: spacing.xs,
-        paddingBottom: spacing.xs,
+    // top strip in Draw Mode (the same tabs as the menu sheet)
+    drawTabsWrap: {
+        paddingTop: spacing.sm,
     },
-    exitButton: {
+    // the website's Pro badge: the Soon pill in the Pro colors, with the star
+    proPill: {
         flexDirection: "row",
         alignItems: "center",
-        alignSelf: "flex-start",
-        gap: 4,
-        paddingHorizontal: spacing.sm + 4,
-        paddingVertical: spacing.xs + 2,
+        gap: 3,
+        marginTop: 2,
+        paddingHorizontal: spacing.xs + 2,
+        paddingVertical: 1,
         borderRadius: radius.pill,
         borderWidth: 1,
-        borderColor: `${colors.ink}66`,
+        borderColor: `${colors.olive}99`,
+        backgroundColor: colors.olive,
     },
-    exitButtonText: {
-        fontFamily: fonts.sans.semiBold,
-        fontSize: 12,
-        color: colors.ink,
+    proPillText: {
+        fontFamily: fonts.sans.bold,
+        fontSize: 9,
+        letterSpacing: 0.4,
+        textTransform: "uppercase",
+        color: colors.sand1,
     },
     stepperRow: {
         flexDirection: "row",
@@ -4359,18 +4359,6 @@ const makeStyles = (colors: Palette) => StyleSheet.create({
         color: colors.ink,
         minWidth: 16,
         textAlign: "center",
-    },
-    proBadge: {
-        position: "absolute",
-        top: -3,
-        right: -4,
-        width: 16,
-        height: 16,
-        borderRadius: 8,
-        backgroundColor: colors.olive,
-        alignItems: "center",
-        justifyContent: "center",
-        zIndex: 99,
     },
     rootButton: {
         paddingHorizontal: spacing.md + 5,
